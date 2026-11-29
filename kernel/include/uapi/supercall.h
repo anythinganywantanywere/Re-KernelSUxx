@@ -27,6 +27,7 @@ struct ksu_become_daemon_cmd {
 #define KSU_GET_INFO_FLAG_PR_BUILD	(1U << 3)
 #define KSU_GET_INFO_FLAG_BUNDLED	(1U << 4)
 #define KSU_GET_INFO_FLAG_PREINIT	(1U << 5)
+#define KSU_GET_INFO_FLAG_ALLOW_SHELL	(1U << 7)
 
 struct ksu_get_info_cmd {
 	__u32 version; /* Output: KERNEL_SU_VERSION */

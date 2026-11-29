@@ -133,6 +133,14 @@ bool is_late_load_mode() {
     return false;
 }
 
+bool is_shell_root_forced() {
+    auto info = get_info();
+    if (info.version > 0) {
+        return (info.flags & KSU_GET_INFO_FLAG_ALLOW_SHELL) != 0;
+    }
+    return false;
+}
+
 bool is_manager() {
     auto info = get_info();
     if (info.version > 0) {

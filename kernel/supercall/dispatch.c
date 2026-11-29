@@ -38,6 +38,10 @@ static int do_get_info(void __user *arg)
 	}
 #endif
 
+	if (allow_shell) {
+		cmd.flags |= KSU_GET_INFO_FLAG_ALLOW_SHELL;
+	}
+
 	if (is_manager()) {
 		cmd.flags |= KSU_GET_INFO_FLAG_MANAGER;
 	}
@@ -67,6 +71,9 @@ static int do_get_info_legacy(void __user *arg)
 
 	if (is_manager()) {
 		cmd.flags |= KSU_GET_INFO_FLAG_MANAGER;
+	}
+	if (allow_shell) {
+		cmd.flags |= KSU_GET_INFO_FLAG_ALLOW_SHELL;
 	}
 	cmd.features = KSU_FEATURE_MAX;
 
