@@ -122,7 +122,11 @@ class DownloadService : Service() {
                 val downloadId = intent.getIntExtra(EXTRA_DOWNLOAD_ID, -1)
                 if (downloadId != -1) {
                     activeJobs[downloadId]?.cancel()
-                    activeCalls[downloadId]?.cancel()
+                    activeCalls.remove(downloadId)?.cancel()
+                    activeJobs.remove(downloadId)
+                    notificationManager.cancel(downloadId)
+                    DownloadManager.tryMarkFailed(downloadId, "Cancelled")
+                    stopForegroundIfIdle()
                 }
             }
 
@@ -215,6 +219,7 @@ class DownloadService : Service() {
                             while (true) {
                                 ensureActive()
                                 val read = source.read(buf)
+                                ensureActive()
                                 if (read == -1) break
                                 fos.write(buf, 0, read)
                                 soFar += read
@@ -236,14 +241,23 @@ class DownloadService : Service() {
                     published
                 }
                 ensureActive()
+                if (!DownloadManager.tryMarkCompleted(id, uri)) {
+                    // Lost the race with cancellation: drop the finished file.
+                    pendingUri = uri
+                    return@launch
+                }
                 pendingUri = null
-                DownloadManager.markCompleted(id, uri)
 
-                notificationManager.cancel(id)
-                notificationManager.notify(
-                    COMPLETION_NOTIFICATION_ID_BASE + id,
-                    buildCompletionNotification(id, displayName, uri, mimeType, completionAction)
-                )
+                try {
+                    notificationManager.cancel(id)
+                    notificationManager.notify(
+                        COMPLETION_NOTIFICATION_ID_BASE + id,
+                        buildCompletionNotification(id, displayName, uri, mimeType, completionAction)
+                    )
+                } catch (_: Exception) {
+                    // The download is already complete. Notification failures must not delete it
+                    // or rewrite its terminal state.
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -252,13 +266,13 @@ class DownloadService : Service() {
                 if (verificationFailure != null) {
                     Log.w("DownloadService", "Rejected download $url: ${e.message}")
                 }
-                DownloadManager.markFailed(id, e.message ?: "Unknown error", verificationFailure)
-
-                notificationManager.cancel(id)
-                notificationManager.notify(
-                    COMPLETION_NOTIFICATION_ID_BASE + id,
-                    buildFailureNotification(displayName, verificationFailure)
-                )
+                if (DownloadManager.tryMarkFailed(id, e.message ?: "Unknown error", verificationFailure)) {
+                    notificationManager.cancel(id)
+                    notificationManager.notify(
+                        COMPLETION_NOTIFICATION_ID_BASE + id,
+                        buildFailureNotification(displayName, verificationFailure)
+                    )
+                }
             } finally {
                 pendingUri?.let { deleteDownload(it) }
             }
@@ -266,9 +280,8 @@ class DownloadService : Service() {
         activeJobs[id] = job
         job.invokeOnCompletion { cause ->
             if (cause is CancellationException &&
-                DownloadManager.downloads.value[id]?.status != DownloadManager.Status.COMPLETED
+                DownloadManager.tryMarkFailed(id, "Cancelled")
             ) {
-                DownloadManager.markFailed(id, "Cancelled")
                 notificationManager.cancel(id)
             }
             activeCalls.remove(id)?.cancel()

@@ -87,7 +87,7 @@ object DownloadManager {
         if (existing != null) {
             if (onCompleted != null) {
                 completionCallbacks.merge(existing.id, onCompleted) { a, b -> { uri -> a(uri); b(uri) } }
-                // It may have finished in between; markCompleted / markFailed already drained the
+                // It may have finished in between; tryMarkCompleted / tryMarkFailed already drained the
                 // callbacks then, so run (completed) or drop (failed) what was merged afterwards.
                 val now = _downloads.value[existing.id]
                 if (now?.status == Status.COMPLETED && now.resultUri != null) {
@@ -112,7 +112,7 @@ object DownloadManager {
         _downloads.update { it + (id to state) }
 
         if (expected != null && !RegistryUrls.isAllowedReleaseDownloadUrl(url)) {
-            markFailed(id, "Download URL not allowed", DownloadVerificationException.Reason.URL_NOT_ALLOWED)
+            tryMarkFailed(id, "Download URL not allowed", DownloadVerificationException.Reason.URL_NOT_ALLOWED)
             return id
         }
 
@@ -143,31 +143,55 @@ object DownloadManager {
     internal fun updateProgress(id: Int, progress: Int) {
         _downloads.update { map ->
             val state = map[id] ?: return@update map
+            if (state.status == Status.COMPLETED || state.status == Status.FAILED) {
+                return@update map
+            }
             map + (id to state.copy(progress = progress, status = Status.DOWNLOADING))
         }
     }
 
-    internal fun markCompleted(id: Int, uri: Uri) {
-        _downloads.update { map ->
-            val state = map[id] ?: return@update map
-            map + (id to state.copy(status = Status.COMPLETED, progress = 100, resultUri = uri))
+    internal fun tryMarkCompleted(id: Int, uri: Uri): Boolean {
+        if (!tryTransitionToTerminal(id) { state ->
+                state.copy(status = Status.COMPLETED, progress = 100, resultUri = uri)
+            }) {
+            return false
         }
 
         val callback = completionCallbacks.remove(id)
         if (callback != null) {
             mainHandler.post { callback(uri) }
         }
+        return true
     }
 
-    internal fun markFailed(
+    internal fun tryMarkFailed(
         id: Int,
         error: String,
         verificationFailure: DownloadVerificationException.Reason? = null,
-    ) {
-        _downloads.update { map ->
-            val state = map[id] ?: return@update map
-            map + (id to state.copy(status = Status.FAILED, error = error, verificationFailure = verificationFailure))
+    ): Boolean {
+        if (!tryTransitionToTerminal(id) { state ->
+                state.copy(status = Status.FAILED, error = error, verificationFailure = verificationFailure)
+            }) {
+            return false
         }
         completionCallbacks.remove(id)
+        return true
+    }
+
+    private inline fun tryTransitionToTerminal(
+        id: Int,
+        transform: (DownloadState) -> DownloadState,
+    ): Boolean {
+        while (true) {
+            val current = _downloads.value
+            val state = current[id] ?: return false
+            if (state.status == Status.COMPLETED || state.status == Status.FAILED) {
+                return false
+            }
+            val updated = current + (id to transform(state))
+            if (_downloads.compareAndSet(current, updated)) {
+                return true
+            }
+        }
     }
 }

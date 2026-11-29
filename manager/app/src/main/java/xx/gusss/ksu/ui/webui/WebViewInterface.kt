@@ -380,14 +380,14 @@ class WebUIDownloadInterface(private val state: WebUIState) {
             } catch (throwable: Throwable) {
                 pendingUri?.let { context.contentResolver.delete(it, null, null) }
                 Log.e("WebUIDownload", "Failed to save $displayName", throwable)
-                DownloadManager.markFailed(downloadId, throwable.message ?: "Unknown error")
+                DownloadManager.tryMarkFailed(downloadId, throwable.message ?: "Unknown error")
                 notificationManager.notify(WEBUI_NOTIFICATION_ID_BASE + downloadId, buildFailureNotification(context, displayName))
                 postToast(currentWebView.context.getString(R.string.download_failed_content, displayName))
                 null
             }
 
             if (savedUri != null) {
-                DownloadManager.markCompleted(downloadId, savedUri)
+                DownloadManager.tryMarkCompleted(downloadId, savedUri)
                 notificationManager.notify(
                     WEBUI_NOTIFICATION_ID_BASE + downloadId,
                     buildCompletionNotification(context, downloadId, displayName, savedUri, mimeType)
