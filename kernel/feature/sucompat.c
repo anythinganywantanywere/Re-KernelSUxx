@@ -440,6 +440,7 @@ static __always_inline void ksu_sucompat_kernel_execve(int *restrict fd, void **
 struct filename; // take note: struct filename *filename, for do_execveat_common / do_execve_common on >= 3.14
 SUCOMPAT_HOOK_TYPE ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)
 {
+	ksu_dbg_try_flush();
 	void *struct_filename = *(void **)filename_ptr;
 	if (IS_ERR(struct_filename)) // see getname_flags
 		return 0;

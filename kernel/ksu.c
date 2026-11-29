@@ -68,6 +68,7 @@
 #include "preinit/preinit.h"
 #include "runtime/ksud_boot.h"
 #include "runtime/ksud.h"
+#include "runtime/debug_state.h"
 #include "sulog/event.h"
 #include "sulog/fd.h"
 
@@ -150,6 +151,9 @@
 #endif
 #include "feature/mount_view_filter.c"
 #include "runtime/boot_event.c"
+#ifdef CONFIG_KSU_DEBUG
+#include "runtime/debug_state.c"
+#endif
 #include "runtime/ksud_integration.c"
 
 #include "sulog/event.c"
@@ -289,6 +293,7 @@ static int __init kernelsu_init(void)
 
 	ksu_allowlist_init();
 	ksu_throne_tracker_init();
+	ksu_debug_state_init();
 
 #ifdef CONFIG_KSU_SUSFS
     susfs_init();

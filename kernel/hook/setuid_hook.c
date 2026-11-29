@@ -110,6 +110,7 @@ do_umount:
 
 install_ksu_fd:
 	pr_info("install fd for manager: %d\n", new_uid);
+	ksu_dbg_log("setresuid: manager %d->%d, install fd", old_uid, new_uid);
 	ksu_install_fd();
 	ksu_uts_view_on_setresuid(old_uid, new_uid);
 

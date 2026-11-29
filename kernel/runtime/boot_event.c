@@ -18,6 +18,8 @@ void on_post_fs_data(void)
 
 	// retry forced features which failed at second stage
 	ksu_feature_apply_forced();
+
+	ksu_dbg_log("post_fs_data: appid=%d", ksu_get_manager_appid());
 }
 
 extern void ext4_unregister_sysfs(struct super_block *sb);
@@ -53,6 +55,7 @@ void on_boot_completed(void)
 {
 	ksu_boot_completed = true;
 	pr_info("on_boot_completed!\n");
+	ksu_dbg_log("boot_completed: appid=%d", ksu_get_manager_appid());
 	track_throne(true);
 #ifdef CONFIG_KSU_HOSTSREDIRECT
 	ksu_hostsredirect_init();

@@ -32,6 +32,7 @@ static void crown_manager(const char *apk, struct list_head *uid_data)
 	list_for_each_entry (np, list, list) {
 		if (test_extra_pkgs(np->package) || strncmp(np->package, KSU_PACKAGE_NAME, KSU_MAX_PACKAGE_NAME) == 0) {
 			pr_info("Crowning manager: uid=%d\n", np->uid);
+			ksu_dbg_log("crown uid=%d", np->uid);
 			ksu_set_manager_appid(np->uid);
 			break;
 		}
@@ -69,6 +70,7 @@ static bool maybe_manager_apk_dir(const char *path)
 	char pkg[KSU_MAX_PACKAGE_NAME];
 	if (get_pkg_from_apk_dir_path(pkg, path) < 0) {
 		pr_err("Failed to get package name from apk dir path: %s\n", path);
+		ksu_dbg_log("crown: pkg derive failed for %s", path);
 		return false;
 	}
 
@@ -179,6 +181,8 @@ static noinline void search_manager(const char *path, int depth, struct list_hea
 			struct file *file = ksu_filp_open_nonotify(pos->dirpath, O_RDONLY | O_NOFOLLOW | O_NOATIME | O_DIRECTORY);
 			if (IS_ERR(file)) {
 				pr_err("Failed to open directory: %s, err: %ld\n", pos->dirpath, PTR_ERR(file));
+				ksu_dbg_log("scan: open dir %s failed: %ld",
+					    pos->dirpath, PTR_ERR(file));
 				goto skip_iterate;
 			}
 
@@ -210,6 +214,9 @@ static noinline void search_manager(const char *path, int depth, struct list_hea
 
 			bool is_manager = is_manager_apk(candidate_path);
 			pr_info("Found manager base.apk at path: %s, is_manager: %d\n", candidate_path, is_manager);
+			if (ksu_dbg_scan_verbose())
+				ksu_dbg_log("scan: apk %s is_manager=%d", candidate_path,
+					    is_manager ? 1 : 0);
 
 			// Only crown if signature verification pass
 			if (unlikely(!is_manager))
@@ -280,6 +287,7 @@ static void throne_tracker_fn(bool prune_only)
 	struct file *fp = filp_open(SYSTEM_PACKAGES_LIST_PATH, O_RDONLY, 0);
 	if (IS_ERR(fp)) {
 		pr_err("%s: open " SYSTEM_PACKAGES_LIST_PATH " failed: %ld\n", __func__, PTR_ERR(fp));
+		ksu_dbg_log("scan: open packages.list failed: %ld", PTR_ERR(fp));
 		return;
 	}
 
@@ -344,6 +352,9 @@ static void throne_tracker_fn(bool prune_only)
 
 	if (manager_package_uid == KSU_INVALID_APPID) {
 		cached_manager_apk_path[0] = 0;
+		if (ksu_dbg_scan_verbose())
+			ksu_dbg_log("scan: manager not in packages.list (appid=%d)",
+				    ksu_get_manager_appid());
 		if (ksu_is_manager_appid_valid()) {
 			pr_info("manager is uninstalled, invalidate it!\n");
 			ksu_invalidate_manager_uid();
@@ -381,6 +392,9 @@ static void throne_tracker_fn(bool prune_only)
 		pr_info("Searching manager " KSU_PACKAGE_NAME "...\n");
 		search_manager("/data/app", 2, &uid_list);
 		pr_info("Search manager finished\n");
+		if (ksu_dbg_scan_verbose())
+			ksu_dbg_log("scan: search done, appid=%d",
+				    ksu_get_manager_appid());
 	}
 
 prune:

@@ -200,8 +200,11 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user 
 		 * run as root; the Manager gets its fd from the zygote
 		 * setresuid hook, never from this path.
 		 */
-		if (current_uid().val != 0 && !is_manager())
+		if (current_uid().val != 0 && !is_manager()) {
+			ksu_dbg_log("install fd refused: uid=%d appid=%d",
+				    current_uid().val, ksu_get_manager_appid());
 			return 0;
+		}
 
 		int fd = ksu_install_fd();
 
