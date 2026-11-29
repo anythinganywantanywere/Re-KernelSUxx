@@ -76,8 +76,7 @@ static __always_inline void ksu_handle_setresuid_cred(struct cred *new, const st
     }
 #endif // #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 
-	if (IS_ENABLED(CONFIG_KSU_DEBUG))
-		pr_info("handle_setresuid from %d to %d\n", old_uid, new_uid);
+	ksu_dbg("handle_setresuid from %d to %d\n", old_uid, new_uid);
 
 	// we dont have those new fancy things upstream has
 	// lets just do the original thing where we disable seccomp
