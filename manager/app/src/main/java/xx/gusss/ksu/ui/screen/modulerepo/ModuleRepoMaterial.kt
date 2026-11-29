@@ -537,6 +537,7 @@ fun ModuleRepoDetailScreenMaterial(
                 )
                 when (page) {
                     0 -> ReadmePage(
+                        contentReadyForWebView = pagerState.settledPage == page,
                         state = state,
                         onRetry = actions.onRetry,
                         innerPadding = paddedInnerPadding,
@@ -544,6 +545,7 @@ fun ModuleRepoDetailScreenMaterial(
                     )
 
                     1 -> ReleasesPage(
+                        contentReadyForWebView = pagerState.settledPage == page,
                         state = state,
                         onRetry = actions.onRetry,
                         innerPadding = paddedInnerPadding,
@@ -641,6 +643,7 @@ private fun CachedDetailNotice(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ReadmePage(
+    contentReadyForWebView: Boolean,
     state: ModuleRepoDetailUiState,
     onRetry: () -> Unit,
     innerPadding: PaddingValues,
@@ -677,7 +680,7 @@ private fun ReadmePage(
                     label = "ReadmeAlpha",
                 )
                 Box {
-                    if (isReady) {
+                    if (isReady && contentReadyForWebView) {
                         Box(modifier = Modifier.graphicsLayer { this.alpha = alpha }) {
                             GithubMarkdown(
                                 content = readmeHtml,
@@ -728,6 +731,7 @@ private fun ReadmePage(
 
 @Composable
 fun ReleasesPage(
+    contentReadyForWebView: Boolean,
     state: ModuleRepoDetailUiState,
     onRetry: () -> Unit,
     innerPadding: PaddingValues,
@@ -805,7 +809,7 @@ fun ReleasesPage(
                                         .padding(horizontal = 16.dp, vertical = 12.dp)
                                         .animateContentSize(animationSpec = tween(durationMillis = 300)),
                                 ) {
-                                    if (descReady) {
+                                    if (descReady && contentReadyForWebView) {
                                         Box(modifier = Modifier.graphicsLayer { this.alpha = descAlpha }) {
                                             GithubMarkdown(
                                                 content = changelog,

@@ -680,6 +680,7 @@ private fun CachedDetailNoticeMiuix(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ReadmePage(
+    contentReadyForWebView: Boolean,
     state: ModuleRepoDetailUiState,
     onRetry: () -> Unit,
     innerPadding: PaddingValues, scrollBehavior: ScrollBehavior, backdrop: LayerBackdrop?
@@ -727,7 +728,7 @@ private fun ReadmePage(
                         label = "MiuixReadmePlaceholderAlpha",
                     )
                     Box {
-                        if (isReady) {
+                        if (isReady && contentReadyForWebView) {
                             Box(modifier = Modifier.graphicsLayer { this.alpha = alpha }) {
                                 GithubMarkdown(
                                     content = readmeHtml,
@@ -780,6 +781,7 @@ private fun ReadmePage(
 
 @Composable
 fun ReleasesPage(
+    contentReadyForWebView: Boolean,
     state: ModuleRepoDetailUiState,
     onRetry: () -> Unit,
     innerPadding: PaddingValues,
@@ -889,7 +891,7 @@ fun ReleasesPage(
                                         .fillMaxWidth()
                                         .animateContentSize(animationSpec = tween(durationMillis = 300)),
                                 ) {
-                                    if (descReady) {
+                                    if (descReady && contentReadyForWebView) {
                                         Box(modifier = Modifier.graphicsLayer { this.alpha = descAlpha }) {
                                             GithubMarkdown(
                                                 content = changelog,
@@ -1389,6 +1391,7 @@ fun ModuleRepoDetailScreenMiuix(
 
             when (page) {
                 0 -> ReadmePage(
+                    contentReadyForWebView = pagerState.settledPage == page,
                     state = state,
                     onRetry = actions.onRetry,
                     innerPadding = innerPadding,
@@ -1397,6 +1400,7 @@ fun ModuleRepoDetailScreenMiuix(
                 )
 
                 1 -> ReleasesPage(
+                    contentReadyForWebView = pagerState.settledPage == page,
                     state = state,
                     onRetry = actions.onRetry,
                     innerPadding = innerPadding,
