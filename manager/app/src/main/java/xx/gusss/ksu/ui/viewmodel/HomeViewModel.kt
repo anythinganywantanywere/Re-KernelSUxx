@@ -20,8 +20,11 @@ import xx.gusss.ksu.ksuApp
 import xx.gusss.ksu.ui.screen.home.HomeUiState
 import xx.gusss.ksu.ui.screen.home.SystemInfo
 import xx.gusss.ksu.ui.screen.home.getManagerVersion
+import xx.gusss.ksu.ui.util.BootStageStatus
+import xx.gusss.ksu.ui.util.checkBootStages
 import xx.gusss.ksu.ui.util.checkNewVersion
 import xx.gusss.ksu.ui.util.getSELinuxStatusRaw
+import xx.gusss.ksu.ui.util.isLastSuccessfulBoot
 import xx.gusss.ksu.ui.util.module.LatestVersionInfo
 import xx.gusss.ksu.ui.util.resolveDeviceName
 import xx.gusss.ksu.ui.util.rootAvailable
@@ -72,6 +75,8 @@ class HomeViewModel(
             checkUpdateEnabled = settingsRepo.checkUpdate,
             latestVersionInfo = LatestVersionInfo(),
             currentManagerVersionCode = managerVersion.versionCode,
+            bootStageStatus = if (isManager) checkBootStages() else BootStageStatus.Successful,
+            showKsudWarning = isManager && !isLastSuccessfulBoot(),
             systemInfo = SystemInfo(
                 kernelVersion = Os.uname().release,
                 managerVersion = "${managerVersion.versionName} (${managerVersion.versionCode}-${managerUAPIVersion})",

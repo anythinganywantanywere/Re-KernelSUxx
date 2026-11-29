@@ -65,6 +65,7 @@ import xx.gusss.ksu.ui.component.statustag.StatusTag
 import xx.gusss.ksu.ui.theme.LocalEnableBlur
 import xx.gusss.ksu.ui.theme.isInDarkTheme
 import xx.gusss.ksu.ui.util.BlurredBar
+import xx.gusss.ksu.ui.util.BootStageStatus
 import xx.gusss.ksu.ui.util.module.LatestVersionInfo
 import xx.gusss.ksu.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -129,6 +130,43 @@ fun HomePagerMiuix(
                     ) {
                         if (state.checkUpdateEnabled) {
                             UpdateCard(state = state, actions = actions)
+                        }
+                        // One boot-health card for both checks: #3722 boot-stage records take
+                        // priority, #3706 last-successful-boot fills in when stages look fine.
+                        val bootWarningMessage: String?
+                        val bootWarningLevel: WarningLevel
+                        when (val status = state.bootStageStatus) {
+                            is BootStageStatus.Incomplete -> {
+                                bootWarningMessage = stringResource(
+                                    R.string.home_boot_stages_incomplete,
+                                    status.stages.joinToString(", ") { it.displayName },
+                                )
+                                bootWarningLevel = WarningLevel.Error
+                            }
+
+                            BootStageStatus.RecordsMissing -> {
+                                bootWarningMessage = stringResource(R.string.home_boot_stage_records_missing)
+                                bootWarningLevel = WarningLevel.Notice
+                            }
+
+                            BootStageStatus.Successful -> {
+                                bootWarningMessage = if (state.showKsudWarning) {
+                                    stringResource(
+                                        if (state.isLateLoadMode) R.string.home_late_load_warning
+                                        else R.string.home_ksud_not_loaded_warning
+                                    )
+                                } else {
+                                    null
+                                }
+                                bootWarningLevel = WarningLevel.Error
+                            }
+                        }
+                        if (bootWarningMessage != null) {
+                            WarningCard(
+                                message = bootWarningMessage,
+                                level = bootWarningLevel,
+                                onClick = actions.onKsudWarningClick,
+                            )
                         }
                         if (state.showManagerPrBuildWarning) {
                             WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)

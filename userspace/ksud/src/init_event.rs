@@ -4,9 +4,22 @@ use crate::{
     assets, defs, ksucalls, metamodule, restorecon,
     utils::{self},
 };
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use log::{error, info, warn};
+use std::io::ErrorKind;
 use std::{path::Path, time::Instant};
+
+const BOOT_ID_PATH: &str = "/proc/sys/kernel/random/boot_id";
+const POST_FS_DATA_BOOT_ID_PATH: &str =
+    const_format::concatcp!(defs::LOG_DIR, "post-fs-data.boot_id");
+const SERVICE_BOOT_ID_PATH: &str = const_format::concatcp!(defs::LOG_DIR, "service.boot_id");
+const BOOT_COMPLETED_BOOT_ID_PATH: &str =
+    const_format::concatcp!(defs::LOG_DIR, "boot-completed.boot_id");
+const BOOT_STAGE_ID_PATHS: [&str; 3] = [
+    POST_FS_DATA_BOOT_ID_PATH,
+    SERVICE_BOOT_ID_PATH,
+    BOOT_COMPLETED_BOOT_ID_PATH,
+];
 
 pub fn on_post_fs_data() -> Result<()> {
     if let Err(e) = ksucalls::ensure_uapi_version_matched() {
@@ -57,6 +70,7 @@ pub fn on_post_fs_data() -> Result<()> {
         if let Err(e) = crate::module::disable_all_modules() {
             warn!("disable all modules failed: {e}");
         }
+        record_boot_stage("post-fs-data", POST_FS_DATA_BOOT_ID_PATH);
         return Ok(());
     }
 
@@ -125,6 +139,7 @@ pub fn on_post_fs_data() -> Result<()> {
     run_stage("post-mount", wait);
 
     std::env::set_current_dir("/").with_context(|| "failed to chdir to /")?;
+    record_boot_stage("post-fs-data", POST_FS_DATA_BOOT_ID_PATH);
 
     Ok(())
 }
@@ -177,6 +192,7 @@ pub fn on_services() {
 
     info!("on_services triggered!");
     run_stage("service", ScriptWait::NoWait);
+    record_boot_stage("service", SERVICE_BOOT_ID_PATH);
 }
 
 pub fn on_boot_completed() {
@@ -186,11 +202,68 @@ pub fn on_boot_completed() {
     }
 
     ksucalls::report_boot_complete();
+    if let Err(e) = write_last_success_boot_id() {
+        warn!("failed to write last successful boot id: {e:#}");
+    }
     info!("on_boot_completed triggered!");
 
     crate::preinit::on_boot_completed();
 
     run_stage("boot-completed", ScriptWait::NoWait);
+    record_boot_stage("boot-completed", BOOT_COMPLETED_BOOT_ID_PATH);
+}
+
+fn read_boot_id() -> Result<String> {
+    let boot_id = std::fs::read_to_string(BOOT_ID_PATH)
+        .context("failed to read boot_id device node")?
+        .trim()
+        .to_owned();
+    if boot_id.is_empty() {
+        bail!("boot_id device node is empty");
+    }
+    Ok(boot_id)
+}
+
+fn record_boot_stage(stage: &str, path: &str) {
+    if let Err(e) = write_boot_id(path) {
+        warn!("failed to record {stage} boot id: {e:#}");
+    }
+}
+
+fn write_boot_id(path: &str) -> Result<()> {
+    let boot_id = read_boot_id()?;
+    utils::ensure_dir_exists(defs::LOG_DIR)?;
+    std::fs::write(path, boot_id.as_bytes()).with_context(|| format!("failed to write {path}"))?;
+
+    Ok(())
+}
+
+pub fn clear_boot_stage_ids() -> Result<()> {
+    for path in BOOT_STAGE_ID_PATHS {
+        match std::fs::remove_file(path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == ErrorKind::NotFound => {}
+            Err(e) => return Err(e).with_context(|| format!("failed to remove {path}")),
+        }
+    }
+
+    Ok(())
+}
+
+fn write_last_success_boot_id() -> Result<()> {
+    let boot_id = read_boot_id()?;
+    std::fs::write(
+        const_format::concatcp!(defs::WORKING_DIR, ".last_success_boot_id"),
+        boot_id.as_bytes(),
+    )
+    .with_context(|| {
+        format!(
+            "failed to write {}",
+            const_format::concatcp!(defs::WORKING_DIR, ".last_success_boot_id")
+        )
+    })?;
+
+    Ok(())
 }
 
 fn catch_bootlog(logname: &str, command: &[&str]) -> Result<()> {

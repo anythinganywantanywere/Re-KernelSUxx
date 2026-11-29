@@ -20,7 +20,9 @@ use rustix::{
 
 use crate::{
     assets, defs,
-    init_event::{on_boot_completed, on_post_fs_data, on_services, run_stage},
+    init_event::{
+        clear_boot_stage_ids, on_boot_completed, on_post_fs_data, on_services, run_stage,
+    },
     ksucalls,
     module::ScriptWait,
     utils::{self, switch_mnt_ns},
@@ -162,6 +164,7 @@ pub fn soft_reboot() -> Result<()> {
     })?;
 
     info!("emulating soft_reboot!");
+    clear_boot_stage_ids().context("failed to clear boot stage ids")?;
     if let Err(e) = reset_boot_completed() {
         warn!("reset boot completed failed: {e}");
     }

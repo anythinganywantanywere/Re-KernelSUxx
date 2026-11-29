@@ -21,12 +21,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import xx.gusss.ksu.R
+import xx.gusss.ksu.data.repository.isSoftRebootPreferred
 import xx.gusss.ksu.magica.MagicaService
 import xx.gusss.ksu.ui.LocalUiMode
 import xx.gusss.ksu.ui.UiMode
 import xx.gusss.ksu.ui.component.dialog.rememberLoadingDialog
 import xx.gusss.ksu.ui.navigation3.Navigator
 import xx.gusss.ksu.ui.navigation3.Route
+import xx.gusss.ksu.ui.util.reboot
 import xx.gusss.ksu.ui.viewmodel.HomeViewModel
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -76,6 +78,12 @@ fun HomePager(
                     Toast.makeText(context, R.string.jailbreak_timeout, Toast.LENGTH_LONG).show()
                 }
             }
+        },
+        // One card covers both boot-health checks (#3722 boot stages, #3706 last
+        // successful boot). Soft reboot in late-load mode so the jailbreak survives,
+        // or when the user prefers soft reboot; full reboot otherwise.
+        onKsudWarningClick = {
+            reboot(if (uiState.isLateLoadMode || isSoftRebootPreferred()) "soft_reboot" else "")
         },
     )
 

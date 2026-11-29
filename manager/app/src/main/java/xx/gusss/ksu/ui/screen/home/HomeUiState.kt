@@ -2,6 +2,7 @@ package xx.gusss.ksu.ui.screen.home
 
 import androidx.compose.runtime.Immutable
 import xx.gusss.ksu.KernelVersion
+import xx.gusss.ksu.ui.util.BootStageStatus
 import xx.gusss.ksu.ui.util.module.LatestVersionInfo
 
 @Immutable
@@ -24,6 +25,8 @@ data class HomeUiState(
     val latestVersionInfo: LatestVersionInfo,
     val currentManagerVersionCode: Long,
     val systemInfo: SystemInfo,
+    val bootStageStatus: BootStageStatus = BootStageStatus.Successful,
+    val showKsudWarning: Boolean = false,
 ) {
     val isSELinuxPermissive: Boolean
         get() = systemInfo.selinuxStatus == "Permissive"
@@ -64,4 +67,5 @@ data class HomeActions(
     val onInstallClick: () -> Unit,
     val onOpenUrl: (String) -> Unit,
     val onJailbreakClick: () -> Unit = {},
+    val onKsudWarningClick: () -> Unit = {},
 )
