@@ -46,6 +46,7 @@ import xx.gusss.ksu.KernelVersion
 import xx.gusss.ksu.Natives
 import xx.gusss.ksu.R
 import xx.gusss.ksu.ui.component.WarningLevel
+import xx.gusss.ksu.ui.component.bottombar.LocalRailCenterObstructionStart
 import xx.gusss.ksu.ui.component.bottombar.LocalRailTitleAlpha
 import xx.gusss.ksu.ui.component.bottombar.miuixPageHorizontalInsets
 import xx.gusss.ksu.ui.component.bottombar.miuixPageTopBarInsets
@@ -265,6 +266,7 @@ private fun TopBar(
     GlassTopAppBar(
         expandable = !shouldShowSplitPane(),
         titleAlpha = LocalRailTitleAlpha.current,
+        centerObstructionStart = LocalRailCenterObstructionStart.current(),
         contentModifier = Modifier.miuixPageTopBarInsets(),
         defaultWindowInsetsPadding = false,
         backdrop = backdrop,

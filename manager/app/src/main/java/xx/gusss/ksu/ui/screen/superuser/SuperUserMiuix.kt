@@ -49,6 +49,7 @@ import xx.gusss.ksu.data.model.AppInfo
 import xx.gusss.ksu.ui.component.AppIconImage
 import xx.gusss.ksu.ui.component.ScrollToTopOnChange
 import xx.gusss.ksu.ui.component.SearchStatus
+import xx.gusss.ksu.ui.component.bottombar.LocalRailCenterObstructionStart
 import xx.gusss.ksu.ui.component.bottombar.LocalRailTitleAlpha
 import xx.gusss.ksu.ui.component.bottombar.miuixPageHorizontalInsets
 import xx.gusss.ksu.ui.component.bottombar.miuixPageTopBarInsets
@@ -113,6 +114,7 @@ fun SuperUserPagerMiuix(
                     defaultWindowInsetsPadding = false,
                     expandable = !shouldShowSplitPane(),
                     titleAlpha = LocalRailTitleAlpha.current,
+                    centerObstructionStart = LocalRailCenterObstructionStart.current(),
                     backdrop = backdrop,
                     progressiveBlur = true,
                     title = stringResource(R.string.superuser),

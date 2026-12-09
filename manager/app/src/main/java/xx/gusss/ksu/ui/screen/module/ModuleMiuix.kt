@@ -89,6 +89,7 @@ import xx.gusss.ksu.data.repository.isSoftRebootPreferred
 import xx.gusss.ksu.ui.component.ObserveAsEvents
 import xx.gusss.ksu.ui.component.ScrollToTopOnChange
 import xx.gusss.ksu.ui.component.SearchStatus
+import xx.gusss.ksu.ui.component.bottombar.LocalRailCenterObstructionStart
 import xx.gusss.ksu.ui.component.bottombar.LocalRailTitleAlpha
 import xx.gusss.ksu.ui.component.bottombar.miuixPageHorizontalInsets
 import xx.gusss.ksu.ui.component.bottombar.miuixPageTopBarInsets
@@ -253,6 +254,7 @@ fun ModulePagerMiuix(
                     defaultWindowInsetsPadding = false,
                     expandable = !shouldShowSplitPane(),
                     titleAlpha = LocalRailTitleAlpha.current,
+                    centerObstructionStart = LocalRailCenterObstructionStart.current(),
                     backdrop = backdrop,
                     progressiveBlur = true,
                     title = stringResource(R.string.module),
