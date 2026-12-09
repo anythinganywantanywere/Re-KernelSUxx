@@ -65,11 +65,11 @@ import xx.gusss.ksu.ui.util.LocalPageBackdrop
 import xx.gusss.ksu.ui.util.SulogEntry
 import xx.gusss.ksu.ui.util.SulogEventFilter
 import xx.gusss.ksu.ui.util.SulogFile
+import xx.gusss.ksu.ui.util.horizontalOnly
 import xx.gusss.ksu.ui.util.overScrollTopAppBar
 import xx.gusss.ksu.ui.util.rememberBlurBackdrop
 import xx.gusss.ksu.ui.util.rememberTopBarOverlap
 import xx.gusss.ksu.ui.util.shouldShowSplitPane
-import xx.gusss.ksu.ui.util.horizontalOnly
 import xx.gusss.ksu.ui.util.verticalOnly
 import xx.gusss.ksu.ui.util.withContentPadding
 import top.yukonga.miuix.kmp.basic.ButtonDefaults

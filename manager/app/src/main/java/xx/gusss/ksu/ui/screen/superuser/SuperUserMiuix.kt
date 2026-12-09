@@ -60,12 +60,12 @@ import xx.gusss.ksu.ui.component.miuix.searchPageModifier
 import xx.gusss.ksu.ui.component.statustag.StatusTag
 import xx.gusss.ksu.ui.theme.LocalEnableBlur
 import xx.gusss.ksu.ui.theme.isInDarkTheme
+import xx.gusss.ksu.ui.util.horizontalOnly
 import xx.gusss.ksu.ui.util.overScrollTopAppBar
 import xx.gusss.ksu.ui.util.ownerNameForUid
 import xx.gusss.ksu.ui.util.rememberBlurBackdrop
 import xx.gusss.ksu.ui.util.rememberTopBarOverlap
 import xx.gusss.ksu.ui.util.shouldShowSplitPane
-import xx.gusss.ksu.ui.util.horizontalOnly
 import xx.gusss.ksu.ui.util.verticalOnly
 import xx.gusss.ksu.ui.util.withContentPadding
 import xx.gusss.ksu.ui.viewmodel.AppSortType
