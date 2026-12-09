@@ -109,6 +109,8 @@ import xx.gusss.ksu.ui.util.reboot
 import xx.gusss.ksu.ui.util.rememberBlurBackdrop
 import xx.gusss.ksu.ui.util.rememberTopBarOverlap
 import xx.gusss.ksu.ui.util.shouldShowSplitPane
+import xx.gusss.ksu.ui.util.horizontalOnly
+import xx.gusss.ksu.ui.util.verticalOnly
 import xx.gusss.ksu.ui.util.withContentPadding
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -382,7 +384,7 @@ fun ModulePagerMiuix(
                 )
             },
             contentWindowInsets = miuixPageHorizontalInsets()
-        ) { innerPadding ->
+        ) { scaffoldPadding ->
             if (uiState.magiskInstalled) {
                 Box(
                     modifier = Modifier
@@ -402,6 +404,7 @@ fun ModulePagerMiuix(
                 }
                 return@Scaffold
             }
+            val innerPadding = scaffoldPadding.verticalOnly()
             val pullToRefreshState = rememberPullToRefreshState()
             val refreshTexts = listOf(
                 stringResource(R.string.refresh_pulling),
@@ -414,7 +417,8 @@ fun ModulePagerMiuix(
                 bottom = bottomInnerPadding + GlassFloatingActionButtonDefaults.Size + 20.dp + 12.dp,
             )
             PullToRefresh(
-                modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier,
+                modifier = (if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                    .padding(scaffoldPadding.horizontalOnly()),
                 isRefreshing = uiState.isRefreshing,
                 pullToRefreshState = pullToRefreshState,
                 onRefresh = {

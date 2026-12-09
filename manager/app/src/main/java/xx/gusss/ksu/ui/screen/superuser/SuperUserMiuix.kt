@@ -65,6 +65,8 @@ import xx.gusss.ksu.ui.util.ownerNameForUid
 import xx.gusss.ksu.ui.util.rememberBlurBackdrop
 import xx.gusss.ksu.ui.util.rememberTopBarOverlap
 import xx.gusss.ksu.ui.util.shouldShowSplitPane
+import xx.gusss.ksu.ui.util.horizontalOnly
+import xx.gusss.ksu.ui.util.verticalOnly
 import xx.gusss.ksu.ui.util.withContentPadding
 import xx.gusss.ksu.ui.viewmodel.AppSortType
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -203,7 +205,7 @@ fun SuperUserPagerMiuix(
             popupHost = {},
             contentWindowInsets = miuixPageHorizontalInsets()
         ) { innerPadding ->
-            val contentPadding = innerPadding.withContentPadding(extraTop = 6.dp)
+            val contentPadding = innerPadding.verticalOnly().withContentPadding(extraTop = 6.dp)
             val refreshTick = remember { mutableIntStateOf(0) }
             val latestGroupedApps = rememberUpdatedState(uiState.groupedApps)
             val latestRefreshing = rememberUpdatedState(uiState.isRefreshing)
@@ -225,7 +227,8 @@ fun SuperUserPagerMiuix(
 
             val expandedUids = remember { mutableStateOf(setOf<Int>()) }
             PullToRefresh(
-                modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier,
+                modifier = (if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                    .padding(innerPadding.horizontalOnly()),
                 isRefreshing = uiState.isRefreshing,
                 pullToRefreshState = pullToRefreshState,
                 onRefresh = {

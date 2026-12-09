@@ -99,6 +99,8 @@ import xx.gusss.ksu.ui.util.rememberBlurBackdrop
 import xx.gusss.ksu.ui.util.rememberContentReady
 import xx.gusss.ksu.ui.util.rememberTopBarOverlap
 import xx.gusss.ksu.ui.util.shouldShowSplitPane
+import xx.gusss.ksu.ui.util.horizontalOnly
+import xx.gusss.ksu.ui.util.verticalOnly
 import xx.gusss.ksu.ui.util.withContentPadding
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -222,8 +224,9 @@ fun ModuleRepoScreenMiuix(
             },
             popupHost = {},
         ) { innerPadding ->
-            val browsePadding = innerPadding.withContentPadding(extraTop = 6.dp, bottom = 0.dp)
-            val emptyPadding = innerPadding.withContentPadding(bottom = 0.dp)
+            val verticalPadding = innerPadding.verticalOnly()
+            val browsePadding = verticalPadding.withContentPadding(extraTop = 6.dp, bottom = 0.dp)
+            val emptyPadding = verticalPadding.withContentPadding(bottom = 0.dp)
             val emptyMessage = state.emptyStateMessage
 
             val pullToRefreshState = rememberPullToRefreshState()
@@ -243,7 +246,8 @@ fun ModuleRepoScreenMiuix(
                 stringResource(R.string.refresh_complete),
             )
             PullToRefresh(
-                modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier,
+                modifier = (if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                    .padding(innerPadding.horizontalOnly()),
                 isRefreshing = state.isRefreshing,
                 pullToRefreshState = pullToRefreshState,
                 onRefresh = {

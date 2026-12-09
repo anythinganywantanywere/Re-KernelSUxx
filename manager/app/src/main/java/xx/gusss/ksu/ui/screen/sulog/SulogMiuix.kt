@@ -69,6 +69,8 @@ import xx.gusss.ksu.ui.util.overScrollTopAppBar
 import xx.gusss.ksu.ui.util.rememberBlurBackdrop
 import xx.gusss.ksu.ui.util.rememberTopBarOverlap
 import xx.gusss.ksu.ui.util.shouldShowSplitPane
+import xx.gusss.ksu.ui.util.horizontalOnly
+import xx.gusss.ksu.ui.util.verticalOnly
 import xx.gusss.ksu.ui.util.withContentPadding
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -200,9 +202,10 @@ fun SulogScreenMiuix(
             popupHost = {},
             contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
         ) { innerPadding ->
-            val contentPadding = innerPadding.withContentPadding(extraTop = 6.dp)
+            val contentPadding = innerPadding.verticalOnly().withContentPadding(extraTop = 6.dp)
             PullToRefresh(
-                modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier,
+                modifier = (if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                    .padding(innerPadding.horizontalOnly()),
                 isRefreshing = state.isLoading || state.isRefreshing,
                 pullToRefreshState = pullToRefreshState,
                 onRefresh = actions.onRefresh,
