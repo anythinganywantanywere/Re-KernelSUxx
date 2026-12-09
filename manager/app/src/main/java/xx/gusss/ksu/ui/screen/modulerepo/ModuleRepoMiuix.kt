@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -876,12 +877,23 @@ private fun ReleasesPage(
                         context = context,
                         setPendingDownload = setPendingDownload,
                     )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                        thickness = 0.5.dp,
+                        color = colorScheme.outline.copy(alpha = 0.5f),
+                    )
                     InfoRowMiuix(
                         stringResource(R.string.module_repo_release_page), rel.tagCommit.take(12), rel.releaseUrl,
                         actionIconTint, secondaryContainer, uriHandler,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                            .padding(bottom = if (rel.attestationUrl == null) 16.dp else 0.dp),
                     )
                     rel.attestationUrl?.let { url ->
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            thickness = 0.5.dp,
+                            color = colorScheme.outline.copy(alpha = 0.5f),
+                        )
                         InfoRowMiuix(
                             stringResource(R.string.module_repo_attestation), null, url,
                             actionIconTint, secondaryContainer, uriHandler,
@@ -1047,7 +1059,7 @@ private fun InfoRowMiuix(
 }
 
 @Composable
-private fun InfoCardMiuix(title: String, rows: List<@Composable () -> Unit>) {
+private fun InfoCardMiuix(title: String, verticalPadding: Dp = 16.dp, rows: List<@Composable () -> Unit>) {
     if (rows.isEmpty()) return
     SmallTitle(text = title, modifier = Modifier.padding(top = 6.dp))
     Card(
@@ -1055,7 +1067,7 @@ private fun InfoCardMiuix(title: String, rows: List<@Composable () -> Unit>) {
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 6.dp),
-        insideMargin = PaddingValues(16.dp)
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = verticalPadding)
     ) {
         Column {
             rows.forEachIndexed { index, row ->
@@ -1126,6 +1138,7 @@ private fun InfoPage(
             item {
                 InfoCardMiuix(
                     title = stringResource(R.string.module_author),
+                    verticalPadding = 8.dp,
                     rows = authors.map { author ->
                         { InfoRowMiuix(author.name, null, author.link, actionIconTint, secondaryContainer, uriHandler) }
                     }
