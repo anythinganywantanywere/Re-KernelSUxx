@@ -6,14 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import xx.gusss.ksu.ui.component.SearchStatus
 import xx.gusss.ksu.ui.LocalUiMode
 import xx.gusss.ksu.ui.UiMode
+import xx.gusss.ksu.ui.component.SearchStatus
 import xx.gusss.ksu.ui.navigation3.Navigator
 import xx.gusss.ksu.ui.navigation3.Route
 import xx.gusss.ksu.ui.viewmodel.SuperUserViewModel

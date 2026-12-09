@@ -1,10 +1,10 @@
 package xx.gusss.ksu.ui.screen.colorpalette
 
 import androidx.compose.runtime.Immutable
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import xx.gusss.ksu.ui.screen.settings.SettingsUiState
 import xx.gusss.ksu.ui.theme.ColorMode
+import xx.gusss.ksu.ui.theme.PaletteStyle
 
 @Immutable
 data class ColorPaletteUiState(

@@ -1,9 +1,9 @@
 package xx.gusss.ksu.ui.screen.settings
 
 import androidx.compose.runtime.Immutable
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import xx.gusss.ksu.ui.UiMode
+import xx.gusss.ksu.ui.theme.PaletteStyle
 
 @Immutable
 data class SettingsUiState(

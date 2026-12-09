@@ -2,9 +2,9 @@ package xx.gusss.ksu.ui.screen.module
 
 import android.net.Uri
 import androidx.compose.runtime.Immutable
-import xx.gusss.ksu.data.registry.ExpectedFile
 import xx.gusss.ksu.data.model.Module
 import xx.gusss.ksu.data.model.ModuleUpdateInfo
+import xx.gusss.ksu.data.registry.ExpectedFile
 import xx.gusss.ksu.ui.component.SearchStatus
 
 sealed interface ModuleConfirmRequest {

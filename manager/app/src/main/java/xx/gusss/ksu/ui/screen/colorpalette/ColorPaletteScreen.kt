@@ -7,13 +7,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import xx.gusss.ksu.MainApplication
 import xx.gusss.ksu.ui.LocalUiMode
 import xx.gusss.ksu.ui.UiMode
 import xx.gusss.ksu.ui.navigation3.LocalNavigator
 import xx.gusss.ksu.ui.theme.ColorMode
+import xx.gusss.ksu.ui.theme.PaletteStyle
 import xx.gusss.ksu.ui.viewmodel.SettingsViewModel
 
 @Composable

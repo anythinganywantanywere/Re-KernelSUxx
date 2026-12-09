@@ -20,6 +20,8 @@ import xx.gusss.ksu.Natives
 import xx.gusss.ksu.data.registry.DownloadVerificationException
 import xx.gusss.ksu.data.registry.RegistryDownloadStore
 import xx.gusss.ksu.data.registry.copyForInstall
+import xx.gusss.ksu.data.script.ScriptRepository.released
+import xx.gusss.ksu.data.script.ScriptRepository.root
 import xx.gusss.ksu.ksuApp
 import xx.gusss.ksu.ui.util.removeAsRoot
 import java.io.File

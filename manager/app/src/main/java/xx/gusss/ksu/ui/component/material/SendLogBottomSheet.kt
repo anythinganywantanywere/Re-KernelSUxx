@@ -45,9 +45,9 @@ import xx.gusss.ksu.BuildConfig
 import xx.gusss.ksu.R
 import xx.gusss.ksu.ui.component.dialog.rememberLoadingDialog
 import xx.gusss.ksu.ui.util.getBugreportFile
+import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? {
     return when (this) {

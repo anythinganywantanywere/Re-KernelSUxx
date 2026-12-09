@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.content.edit
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.topjohnwu.superuser.ShellUtils
 import xx.gusss.ksu.Natives
@@ -13,12 +12,13 @@ import xx.gusss.ksu.ksuApp
 import xx.gusss.ksu.magica.BootCompletedReceiver
 import xx.gusss.ksu.ui.UiMode
 import xx.gusss.ksu.ui.screen.modulerepo.RepoSort
+import xx.gusss.ksu.ui.theme.PaletteStyle
 import xx.gusss.ksu.ui.util.execKsud
 import xx.gusss.ksu.ui.util.getBootHideStatus as getKsudBootHideStatus
 import xx.gusss.ksu.ui.util.getUtsViewStatus as getKsudUtsViewStatus
 import xx.gusss.ksu.ui.util.getFeaturePersistValue
-import xx.gusss.ksu.ui.util.getFeatureValue
 import xx.gusss.ksu.ui.util.getFeatureStatus
+import xx.gusss.ksu.ui.util.getFeatureValue
 import java.security.SecureRandom
 
 private const val SETTINGS_PREFS = "settings"
@@ -81,11 +81,11 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putBoolean("enable_swipe_dismiss", value) }
 
     override var pagerInterceptionMode: Int
-        get() = prefs.getInt("pager_interception_mode", 1)
-        set(value) = prefs.edit { putInt("pager_interception_mode", value.coerceIn(0, 2)) }
+        get() = prefs.getInt("pager_interception_mode", 1).let { if (it == 1) 1 else 0 }
+        set(value) = prefs.edit { putInt("pager_interception_mode", if (value == 1) 1 else 0) }
 
     override var enableBlur: Boolean
-        get() = prefs.getBoolean("enable_blur", false)
+        get() = prefs.getBoolean("enable_blur", true)
         set(value) = prefs.edit { putBoolean("enable_blur", value) }
 
     override var enableFloatingBottomBar: Boolean
