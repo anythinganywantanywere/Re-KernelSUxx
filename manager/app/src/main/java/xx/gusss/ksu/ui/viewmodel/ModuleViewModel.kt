@@ -125,11 +125,6 @@ class ModuleViewModel(
         viewModelScope.launch {
             val magiskInstalled = withContext(Dispatchers.IO) { hasMagisk() }
             val isSafeMode = Natives.isSafeMode
-            if (magiskInstalled) {
-                searchJob?.cancel()
-                searchJob = null
-                appliedSearchText = ""
-            }
             _uiState.update {
                 it.copy(
                     magiskInstalled = magiskInstalled,
