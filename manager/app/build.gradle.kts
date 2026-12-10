@@ -221,7 +221,6 @@ dependencies {
     implementation(libs.commonmark.ext.task.list.items)
     implementation(libs.syntaxmp.tokenizer)
     implementation(libs.jsoup)
-    implementation(libs.androidsvg)
 
     implementation(libs.androidx.webkit)
 

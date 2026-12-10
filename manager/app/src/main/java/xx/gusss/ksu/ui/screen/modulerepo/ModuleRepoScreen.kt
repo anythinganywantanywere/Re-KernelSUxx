@@ -44,6 +44,8 @@ import xx.gusss.ksu.data.script.ScriptRunRecord
 import xx.gusss.ksu.ksuApp
 import xx.gusss.ksu.ui.LocalUiMode
 import xx.gusss.ksu.ui.UiMode
+import xx.gusss.ksu.ui.component.svg.SvgInput
+import xx.gusss.ksu.ui.component.svg.renderSvg
 import xx.gusss.ksu.ui.navigation3.LocalNavigator
 import xx.gusss.ksu.ui.navigation3.Route
 import xx.gusss.ksu.ui.screen.flash.FlashIt
@@ -256,17 +258,28 @@ private fun loadRegistryIcon(url: String): ImageBitmap? {
             if (!resp.isSuccessful) return null
             val source = resp.body.source()
             if (source.request(MAX_ICON_BYTES + 1)) return null
+            val type = resp.body.contentType()
+            val svg = if (type?.type == "image") type.subtype == "svg+xml"
+            else Uri.parse(url).path.orEmpty().endsWith(".svg", ignoreCase = true)
             val bytes = source.readByteArray()
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-            var sample = 1
-            // Bound the larger side so very wide or tall images are downsampled too.
-            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= ICON_DECODE_PX) sample *= 2
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-                ?.asImageBitmap()
+            decodeRegistryIcon(bytes, svg)
         }
     }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+}
+
+internal fun decodeRegistryIcon(bytes: ByteArray, svg: Boolean): ImageBitmap? {
+    if (svg) {
+        val image = renderSvg(bytes, MAX_ICON_BYTES.toInt(), 8192, ICON_DECODE_PX, SvgInput.Readme)
+        if (image != null) return image.bitmap.asImageBitmap()
+    }
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    // Bound the larger side so very wide or tall images are downsampled too.
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= ICON_DECODE_PX) sample *= 2
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        ?.asImageBitmap()
 }
 
 internal class RepoIconLoader(
@@ -317,7 +330,7 @@ internal fun rememberRepoIconLoader(): RepoIconLoader {
     }
 }
 
-/** Module icon from the registry (raster formats only); renders nothing until/unless it loads. */
+/** Module icon from the registry; renders nothing until it loads. */
 @Composable
 internal fun RepoModuleIcon(loader: RepoIconLoader, url: String?, modifier: Modifier = Modifier, size: Dp = 24.dp) {
     if (url == null) return
