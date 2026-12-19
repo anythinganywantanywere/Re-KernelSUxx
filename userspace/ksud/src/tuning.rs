@@ -1089,14 +1089,25 @@ pub fn set_cgroup_value(
         warn!("cgroup {name} {key}={value} overrides UCLAMP_ASSIST/task_profiles values");
         eprintln!("warning: cgroup {name} {key} overrides UCLAMP_ASSIST/task_profiles values");
     }
-    // Sienna kernels lock UCLAMP_ASSIST values against init writes;
-    // an explicit override lifts the lock for this write only.
+    // Sienna kernels lock UCLAMP_ASSIST values against init writes.
+    // State 2 is an override window: writes land as-is, and going
+    // back to the previous state neither replays the ROM values
+    // (2 -> 0) nor re-applies assist (2 -> 1), so the override
+    // sticks. Restore whatever state was there before, not always 1.
     let lock = "/proc/sys/kernel/uclamp_assist_lock";
-    let lifted = matches!(key, "uclamp_min" | "uclamp_max")
-        && std::fs::write(lock, "0").is_ok();
+    let previous = if matches!(key, "uclamp_min" | "uclamp_max") {
+        let state = std::fs::read_to_string(lock)
+            .ok()
+            .and_then(|s| s.trim().parse::<i32>().ok())
+            .filter(|s| (0..=2).contains(s))
+            .unwrap_or(1);
+        std::fs::write(lock, "2").ok().map(|()| state)
+    } else {
+        None
+    };
     let result = settings::cgroup(name, key, value);
-    if lifted {
-        let _ = std::fs::write(lock, "1");
+    if let Some(state) = previous {
+        let _ = std::fs::write(lock, state.to_string());
     }
     result?;
     update_config(&format!("cgroup_{name}_{key}"), &value.to_string())?;
