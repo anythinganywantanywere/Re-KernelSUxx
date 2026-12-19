@@ -1089,7 +1089,16 @@ pub fn set_cgroup_value(
         warn!("cgroup {name} {key}={value} overrides UCLAMP_ASSIST/task_profiles values");
         eprintln!("warning: cgroup {name} {key} overrides UCLAMP_ASSIST/task_profiles values");
     }
-    settings::cgroup(name, key, value)?;
+    // Sienna kernels lock UCLAMP_ASSIST values against init writes;
+    // an explicit override lifts the lock for this write only.
+    let lock = "/proc/sys/kernel/uclamp_assist_lock";
+    let lifted = matches!(key, "uclamp_min" | "uclamp_max")
+        && std::fs::write(lock, "0").is_ok();
+    let result = settings::cgroup(name, key, value);
+    if lifted {
+        let _ = std::fs::write(lock, "1");
+    }
+    result?;
     update_config(&format!("cgroup_{name}_{key}"), &value.to_string())?;
     println!("ok");
     Ok(())
