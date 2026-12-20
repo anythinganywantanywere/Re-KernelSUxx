@@ -12,8 +12,8 @@ MDIR := $(realpath $(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 $(info -- KDIR: $(KDIR))
 $(info -- MDIR: $(MDIR))
 
-# compliant to last upstream kernel change as of 2a60b28
-CFLAGS_ksu.o += -DKSU_VERSION=32733
+# driver milestone: UAPI 7, BakaSU ports and KTune
+CFLAGS_ksu.o += -DKSU_VERSION=32800
 
 # manual/inline hook call-site completeness (opt-in, see Kconfig)
 include $(MDIR)/tools/manual_hook_check.mk
