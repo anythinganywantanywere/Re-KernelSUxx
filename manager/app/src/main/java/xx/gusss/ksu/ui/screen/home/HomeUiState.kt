@@ -42,7 +42,9 @@ data class HomeUiState(
         get() = isManager &&
                 lkmMode == true &&
                 isLkmBundled &&
-                ksuVersion?.toLong() != currentManagerVersionCode &&
+                // Driver versions are milestones, not Manager versionCodes.
+                // The bundled LKM is driver 32800; only older drivers need it.
+                (ksuVersion ?: Int.MAX_VALUE) < 32800 &&
                 !requiresNewKernel &&
                 !requiresNewManager
 
