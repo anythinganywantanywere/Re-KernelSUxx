@@ -13,7 +13,7 @@ as-is and is not updated.
 
 ## Status
 
-- Kernel driver version: **32733**
+- Kernel driver version: **32800**
 - Kernel/userspace UAPI version: **7**
 - Manager package: `xx.gusss.ksu`
 - Build updates are posted to the Telegram channel
