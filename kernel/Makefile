@@ -8,9 +8,23 @@ CFLAGS_ksu.o += -I$(objtree)/security/selinux
 
 KDIR := $(KDIR)
 MDIR := $(realpath $(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+ODIR := $(MDIR)
+KERNEL_RELEASE := $(shell cat $(KDIR)/include/config/kernel.release 2>/dev/null)
+KERNEL_HAS_MO := $(shell echo "$(KERNEL_RELEASE)" | \
+	awk -F. '{print ($$1 > 6 || ($$1 == 6 && $$2 >= 13))}')
+
+# Linux 6.13 added MO= for a separate module output directory.
+ifeq ($(KERNEL_HAS_MO),1)
+KBUILD_ARGS := M=$(MDIR) MO=$(ODIR)
+else
+KBUILD_ARGS := M=$(ODIR) src=$(MDIR)
+endif
 
 $(info -- KDIR: $(KDIR))
 $(info -- MDIR: $(MDIR))
+$(info -- OUTPUT DIR: $(ODIR))
+$(info -- KERNEL RELEASE: $(KERNEL_RELEASE))
+$(info -- KBUILD_ARGS: $(KBUILD_ARGS))
 
 # driver milestone: UAPI 7, BakaSU ports and KTune
 CFLAGS_ksu.o += -DKSU_VERSION=32800
@@ -115,9 +129,9 @@ endif # CONFIG_KSU_DEBUG
 
 # Native fallback targets matching the traditional out-of-tree build method
 all:
-	$(MAKE) -C $(KDIR) M=$(MDIR) modules
+	$(MAKE) -C $(KDIR) $(KBUILD_ARGS) modules
 clean:
-	$(MAKE) -C $(KDIR) M=$(MDIR) clean
+	$(MAKE) -C $(KDIR) $(KBUILD_ARGS) clean
 
 ## For susfs stuff ##
 ifeq ($(shell test -e $(srctree)/fs/susfs.c; echo $$?),0)
