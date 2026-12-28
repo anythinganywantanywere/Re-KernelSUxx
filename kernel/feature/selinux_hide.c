@@ -751,6 +751,14 @@ static __nocfi int ksu_sel_open_handle_status(struct inode *inode, struct file *
 	if (unlikely(!ksu_fake_status_page))
 		goto orig_page;
 
+	/* Let the stock open run first so the real status page is
+	 * allocated under status_lock, then swap in the fake page
+	 * (tiann #4128). The status fops have no release handler and
+	 * neither page is freed per-file, so nothing leaks. */
+	int ret = sel_open_handle_status_fn(inode, filp);
+	if (ret)
+		return ret;
+
 	filp->private_data = ksu_fake_status_page;
 
 	pr_info("selinux_hide: sel_open_handle_status: served fake_page\n");
