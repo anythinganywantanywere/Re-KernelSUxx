@@ -101,6 +101,7 @@ pub fn run(
 
     utils::install(None, None).context("Failed to install ksud")?;
 
+    crate::module::init_module_dirs();
     crate::hot_install::clean_trash();
 
     // 5. Handle module updates
