@@ -340,6 +340,13 @@ static u32 ksu_sh_sid_type(struct sidtab *sidtab, u32 sid)
 
 u32 ksu_selinux_hide_deny_mask_for_sids(u32 ssid, u32 tsid, u16 tclass)
 {
+	/* Default state is no deny list at all: answer without pinning the
+	 * hazptr slot or taking the policy view. A concurrent SET racing this
+	 * read may be missed by this one query, the same race the hazptr load
+	 * below already had. The pointer itself is never dereferenced here. */
+	if (!READ_ONCE(ksu_sh_deny_list_buf))
+		return 0;
+
 	for (int attempt = 0; attempt < 2; attempt++) {
 		struct ksu_hide_buf *buf = ksu_selinux_hide_get_buf(&ksu_sh_deny_list_buf);
 		struct ksu_sh_deny_list *list = ksu_sh_deny_list_of(buf);
@@ -378,9 +385,44 @@ u32 ksu_selinux_hide_deny_mask_for_sids(u32 ssid, u32 tsid, u16 tclass)
 	return 0;
 }
 
-u32 ksu_selinux_hide_deny_mask_for_names(const char *stype, const char *ttype, const char *cls)
+/* Type field of a context string ("u:r:system_server:s0" -> "system_server"). */
+static bool ksu_sh_context_type(const char *ctx, char *out, size_t out_len)
 {
-	if (!stype || !ttype || !cls)
+	const char *first = strchr(ctx, ':');
+	const char *second, *third;
+	size_t len;
+
+	if (!first)
+		return false;
+	second = strchr(first + 1, ':');
+	if (!second)
+		return false;
+	third = strchr(second + 1, ':');
+	len = third ? (size_t)(third - (second + 1)) : strlen(second + 1);
+	if (!len || len >= out_len)
+		return false;
+	memcpy(out, second + 1, len);
+	out[len] = '\0';
+	return true;
+}
+
+/*
+ * Deny mask for a classic /sys/fs/selinux/access query, which reaches this
+ * path as raw text ("scontext tcontext class") with no sids. The stock
+ * handler has already parsed those tokens once; re-parsing them here is
+ * only needed when a deny list is actually configured, so the query is
+ * parsed at most once and only after the list and its policy generation
+ * check out. With no deny list (the default) a valid access query pays
+ * none of this, matching the stock cost upstream #4129 restored by
+ * dropping its dual-policy re-parse.
+ */
+u32 ksu_selinux_hide_deny_mask_for_query(const char *query)
+{
+	char sctx[128], tctx[128], cls[128];
+	char stype[128], ttype[128];
+	bool parsed = false;
+
+	if (!query || !READ_ONCE(ksu_sh_deny_list_buf))
 		return 0;
 
 	for (int attempt = 0; attempt < 2; attempt++) {
@@ -402,6 +444,16 @@ u32 ksu_selinux_hide_deny_mask_for_names(const char *stype, const char *ttype, c
 			ksu_selinux_hide_put_buf(NULL);
 			ksu_sh_deny_heal();
 			continue;
+		}
+		if (!parsed) {
+			parsed = sscanf(query, "%127s %127s %127s", sctx, tctx, cls) == 3 &&
+				 ksu_sh_context_type(sctx, stype, sizeof(stype)) &&
+				 ksu_sh_context_type(tctx, ttype, sizeof(ttype));
+			if (!parsed) {
+				ksu_selinux_policy_view_release(&view);
+				ksu_selinux_hide_put_buf(NULL);
+				return 0;
+			}
 		}
 		for (u32 i = 0; i < list->count; i++) {
 			const struct ksu_sh_deny_entry *entry = &list->entries[i];
@@ -517,27 +569,6 @@ static __always_inline int ksu_hide_setxattr_inline(const char *name, void *valu
 	return 0;
 }
 
-/* Type field of a context string ("u:r:system_server:s0" -> "system_server"). */
-static bool ksu_sh_context_type(const char *ctx, char *out, size_t out_len)
-{
-	const char *first = strchr(ctx, ':');
-	const char *second, *third;
-	size_t len;
-
-	if (!first)
-		return false;
-	second = strchr(first + 1, ':');
-	if (!second)
-		return false;
-	third = strchr(second + 1, ':');
-	len = third ? (size_t)(third - (second + 1)) : strlen(second + 1);
-	if (!len || len >= out_len)
-		return false;
-	memcpy(out, second + 1, len);
-	out[len] = '\0';
-	return true;
-}
-
 // selinux_transaction_write hijack
 static ssize_t (*selinux_transaction_write_fn)(struct file *file, const char __user *buf, size_t size, loff_t *pos) __read_mostly = nullptr;
 static __nocfi ssize_t ksu_selinux_transaction_write(struct file *file, const char __user *buf, size_t size, loff_t *pos)
@@ -609,16 +640,9 @@ static __nocfi ssize_t ksu_selinux_transaction_write(struct file *file, const ch
 	if (IS_ENABLED(CONFIG_KSU_DEBUG))
 		pr_info("ar->data: before: %s \n", ar->data);
 
-	/* Deny override: mask by the queried names, this path has no sids. */
-	{
-		char sctx[128], tctx[128], cls[128];
-		char stype[128], ttype[128];
-
-		if (sscanf(kbuf, "%127s %127s %127s", sctx, tctx, cls) == 3 &&
-		    ksu_sh_context_type(sctx, stype, sizeof(stype)) &&
-		    ksu_sh_context_type(tctx, ttype, sizeof(ttype)))
-			avd_allowed &= ~ksu_selinux_hide_deny_mask_for_names(stype, ttype, cls);
-	}
+	/* Deny override: mask by the queried names, this path has no sids.
+	 * The query text is only re-parsed when a deny list is configured. */
+	avd_allowed &= ~ksu_selinux_hide_deny_mask_for_query(kbuf);
 
 	avd_seqno = 1; // simple_transaction_set()
 	ar->size = scnprintf(ar->data, SIMPLE_TRANSACTION_LIMIT, "%x %x %x %x %u %x", avd_allowed, ff, avd_auditallow, avd_auditdeny, avd_seqno, avd_flags);
