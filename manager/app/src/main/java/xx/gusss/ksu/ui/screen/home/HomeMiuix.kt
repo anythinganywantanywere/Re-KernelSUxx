@@ -90,7 +90,7 @@ import top.yukonga.miuix.kmp.icon.symbol.BookCourseSchedule
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.Filter
-import top.yukonga.miuix.kmp.icon.symbol.FingerprintFacePassword
+import top.yukonga.miuix.kmp.icon.symbol.Fingerprint
 import top.yukonga.miuix.kmp.icon.symbol.OuterScreenApps
 import top.yukonga.miuix.kmp.icon.symbol.PhoneBackupRestore
 import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
@@ -1030,7 +1030,7 @@ private fun InfoCard(
                 }
                 InfoCell(
                     Modifier.fillMaxWidth(),
-                    MiuixIcons.Symbol.FingerprintFacePassword.toImageVector(weight = SymbolWeights.Regular),
+                    MiuixIcons.Symbol.Fingerprint.toImageVector(weight = SymbolWeights.Regular),
                     stringResource(R.string.home_fingerprint),
                     systemInfo.fingerprint,
                 )
@@ -1064,7 +1064,7 @@ private fun InfoCard(
                 )
                 HomeInsetDivider()
                 InfoText(
-                    icon = MiuixIcons.Symbol.FingerprintFacePassword.toImageVector(weight = SymbolWeights.Regular),
+                    icon = MiuixIcons.Symbol.Fingerprint.toImageVector(weight = SymbolWeights.Regular),
                     title = stringResource(R.string.home_fingerprint),
                     content = systemInfo.fingerprint,
                     bottomPadding = 0.dp,
