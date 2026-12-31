@@ -95,7 +95,7 @@ import top.yukonga.miuix.kmp.icon.symbol.OuterScreenApps
 import top.yukonga.miuix.kmp.icon.symbol.PhoneBackupRestore
 import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import top.yukonga.miuix.kmp.icon.symbol.Processor
-import top.yukonga.miuix.kmp.icon.symbol.Security2
+import top.yukonga.miuix.kmp.icon.symbol.SecurityCheck
 import top.yukonga.miuix.kmp.icon.symbol.Tags
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
@@ -983,7 +983,7 @@ private fun InfoCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     InfoCell(
                         Modifier.weight(1f),
-                        MiuixIcons.Symbol.Security2.toImageVector(weight = SymbolWeights.Medium),
+                        MiuixIcons.Symbol.SecurityCheck.toImageVector(weight = SymbolWeights.Medium),
                         stringResource(R.string.home_selinux_status),
                         selinuxDisplay,
                     )
@@ -1074,7 +1074,7 @@ private fun InfoCard(
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 InfoText(
-                    icon = MiuixIcons.Symbol.Security2.toImageVector(weight = SymbolWeights.Medium),
+                    icon = MiuixIcons.Symbol.SecurityCheck.toImageVector(weight = SymbolWeights.Medium),
                     title = stringResource(R.string.home_selinux_status),
                     content = selinuxDisplay,
                 )
