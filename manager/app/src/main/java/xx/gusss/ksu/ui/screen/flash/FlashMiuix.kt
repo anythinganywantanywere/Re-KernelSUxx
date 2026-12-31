@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Web
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -149,6 +150,7 @@ fun FlashScreenMiuix(
         floatingActionButton = {
             if (state.flashingStatus == FlashingStatus.SUCCESS) {
                 val isRebootAction = state.showRebootAction
+                val isWebUiAction = !isRebootAction && state.hotInstalledWebUiModuleId != null
                 GlassFloatingActionButton(
                     backdrop = backdrop,
                     modifier = Modifier
@@ -159,7 +161,7 @@ fun FlashScreenMiuix(
                         ),
                     onClick = {
                         if (!state.actionInProgress) {
-                            if (isRebootAction) actions.onReboot() else actions.onClose()
+                            if (isRebootAction) actions.onReboot() else if (isWebUiAction) actions.onOpenWebUi() else actions.onClose()
                         }
                     },
                     content = {
@@ -167,8 +169,8 @@ fun FlashScreenMiuix(
                             InfiniteProgressIndicator(color = colorScheme.onPrimary)
                         } else {
                             Icon(
-                                if (isRebootAction) Icons.Rounded.Refresh else Icons.Rounded.Close,
-                                if (isRebootAction) stringResource(id = state.rebootLabelRes) else stringResource(id = R.string.close),
+                                if (isRebootAction) Icons.Rounded.Refresh else if (isWebUiAction) Icons.Rounded.Web else Icons.Rounded.Close,
+                                if (isRebootAction) stringResource(id = state.rebootLabelRes) else if (isWebUiAction) stringResource(id = R.string.module_webui) else stringResource(id = R.string.close),
                                 Modifier.size(28.dp),
                                 tint = colorScheme.onPrimary
                             )

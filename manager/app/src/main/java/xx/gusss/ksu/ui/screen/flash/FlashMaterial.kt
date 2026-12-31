@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Web
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -105,21 +106,24 @@ fun FlashScreenMaterial(
         floatingActionButton = {
             if (state.flashingStatus == FlashingStatus.SUCCESS) {
                 val isRebootAction = state.showRebootAction
+                val isWebUiAction = !isRebootAction && state.hotInstalledWebUiModuleId != null
                 SmallExtendedFloatingActionButton(
-                    onClick = { if (!state.actionInProgress) { if (isRebootAction) actions.onReboot() else actions.onClose() } },
+                    onClick = { if (!state.actionInProgress) { if (isRebootAction) actions.onReboot() else if (isWebUiAction) actions.onOpenWebUi() else actions.onClose() } },
                     expanded = !state.actionInProgress,
                     icon = {
                         if (state.actionInProgress) {
                             CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
                         } else if (isRebootAction) {
                             Icon(Icons.Filled.Refresh, null)
+                        } else if (isWebUiAction) {
+                            Icon(Icons.Filled.Web, null)
                         } else {
                             Icon(Icons.Filled.Close, null)
                         }
                     },
                     text = {
                         Text(
-                            stringResource(if (isRebootAction) state.rebootLabelRes else R.string.close)
+                            stringResource(if (isRebootAction) state.rebootLabelRes else if (isWebUiAction) R.string.module_webui else R.string.close)
                         )
                     },
                     modifier = Modifier.padding(

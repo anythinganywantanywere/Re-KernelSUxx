@@ -15,6 +15,7 @@ data class FlashUiState(
     val showPreflashDialog: Boolean = false,
     val preflashResults: List<ModulePreflashResult> = emptyList(),
     val isPreflashInspecting: Boolean = false,
+    val hotInstalledWebUiModuleId: String? = null,
 )
 
 @Immutable
@@ -23,6 +24,7 @@ data class FlashScreenActions(
     val onSaveLog: () -> Unit,
     val onReboot: () -> Unit,
     val onClose: () -> Unit = {},
+    val onOpenWebUi: () -> Unit = {},
     val onConfirmJailbreakWarning: () -> Unit,
     val onDismissJailbreakWarning: () -> Unit,
     val onConfirmPreflash: () -> Unit = {},

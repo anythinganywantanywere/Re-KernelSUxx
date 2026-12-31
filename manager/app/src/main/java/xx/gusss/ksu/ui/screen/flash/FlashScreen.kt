@@ -1,6 +1,9 @@
 package xx.gusss.ksu.ui.screen.flash
 
+import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -18,6 +21,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import xx.gusss.ksu.Natives
 import xx.gusss.ksu.R
 import xx.gusss.ksu.data.repository.isModulePreflashEnabled
@@ -27,7 +31,11 @@ import xx.gusss.ksu.ui.navigation3.LocalNavigator
 import xx.gusss.ksu.ui.util.ModulePreflash
 import xx.gusss.ksu.ui.util.ModulePreflashResult
 import xx.gusss.ksu.ui.util.RebootSuggestion
+import xx.gusss.ksu.ui.screen.module.ShortcutType
+import xx.gusss.ksu.ui.util.listModules
+import xx.gusss.ksu.ui.util.module.Shortcut
 import xx.gusss.ksu.ui.util.reboot
+import xx.gusss.ksu.ui.webui.WebUIActivity
 
 @Composable
 fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
@@ -49,6 +57,10 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
     var isPreflashInspecting by rememberSaveable { mutableStateOf(needModulePreflash && !preflashConfirmed) }
     var flashingEnabled by rememberSaveable { mutableStateOf(!needJailbreakWarning && preflashConfirmed) }
     var warningDismissed by remember { mutableStateOf(false) }
+    var hotInstalledWebUiModuleId by rememberSaveable { mutableStateOf<String?>(null) }
+    val webUILauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { }
     val uiMode = LocalUiMode.current
     val snackbarHost = remember { SnackbarHostState() }
     val backEnabled = flashingStatus != FlashingStatus.FLASHING
@@ -112,6 +124,36 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
         enabled = flashingEnabled,
     )
 
+    // Hot install (no reboot needed): offer the module WebUI right away,
+    // like KernelSU-Next 5809300. Alpha has no getModuleMetadata, so the
+    // installed ids come from the preflash inspection (or a fresh zip
+    // inspection when preflash is off) and are verified against
+    // listModules() so only a module that is really installed with a
+    // WebUI gets the button.
+    androidx.compose.runtime.LaunchedEffect(flashingStatus, rebootSuggestion) {
+        if (flashingStatus != FlashingStatus.SUCCESS ||
+            rebootSuggestion != RebootSuggestion.NONE ||
+            flashIt !is FlashIt.FlashModules
+        ) {
+            return@LaunchedEffect
+        }
+        hotInstalledWebUiModuleId = withContext(Dispatchers.IO) {
+            runCatching {
+                val installed = preflashResults.ifEmpty {
+                    flashIt.uris.map { ModulePreflash.inspectModuleZip(context, it) }
+                }
+                val moduleList = JSONArray(listModules())
+                installed.asReversed().firstOrNull { module ->
+                    module.hasWebUi && (0 until moduleList.length()).any { index ->
+                        val moduleInfo = moduleList.getJSONObject(index)
+                        moduleInfo.optString("id") == module.id &&
+                            moduleInfo.optBoolean("web")
+                    }
+                }?.id
+            }.getOrNull()
+        }
+    }
+
     val state = FlashUiState(
         text = text,
         showRebootAction = rebootSuggestion != RebootSuggestion.NONE,
@@ -126,6 +168,7 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
         showPreflashDialog = needModulePreflash && !preflashConfirmed,
         preflashResults = preflashResults,
         isPreflashInspecting = isPreflashInspecting,
+        hotInstalledWebUiModuleId = hotInstalledWebUiModuleId,
     )
     val actions = FlashScreenActions(
         onBack = dropUnlessResumed { if (backEnabled) navigator.pop() },
@@ -138,6 +181,14 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
             }
         },
         onClose = dropUnlessResumed { navigator.pop() },
+        onOpenWebUi = {
+            hotInstalledWebUiModuleId?.let { moduleId ->
+                webUILauncher.launch(
+                    Intent(context, WebUIActivity::class.java)
+                        .setData(Shortcut.buildShortcutUri(moduleId, ShortcutType.WebUI))
+                )
+            }
+        },
         onConfirmJailbreakWarning = { if (isWarningPending()) flashingEnabled = true },
         onDismissJailbreakWarning = dropUnlessResumed {
             if (isWarningPending()) {
