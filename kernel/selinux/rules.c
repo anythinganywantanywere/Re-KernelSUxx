@@ -4,6 +4,12 @@
 
 #define ALL NULL
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
+// Serializes in-place policy mutation with the db->len refresh that
+// follows it (#4148), so two batches cannot interleave.
+static DEFINE_MUTEX(ksu_sepolicy_mutex);
+#endif
+
 #if ((!defined(KSU_COMPAT_USE_SELINUX_STATE)) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0))
 extern int avc_ss_reset(u32 seqno);
 #else
@@ -279,6 +285,10 @@ void apply_kernelsu_rules()
 {
 	struct policydb *db;
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
+	mutex_lock(&ksu_sepolicy_mutex);
+#endif
+
 #ifdef CONFIG_KSU_DEBUG
 	/* Only exists to show up in the driver's debug dump. */
 	ksu_dbg_rules_applied = 1;
@@ -300,6 +310,11 @@ void apply_kernelsu_rules()
 	db = &pol->policydb;
 
 	apply_kernelsu_rules_fn((void *)db);
+
+	if (ksu_update_sepolicy_len(db, &old_pol->policydb)) {
+		ksu_destroy_sepolicy(pol);
+		goto out_unlock;
+	}
 
 	pol->latest_granting = old_pol->latest_granting + 1;
 	// 2ca3db92 (tiann #3969): remember which type values are original so
@@ -355,6 +370,11 @@ out_flush:
     susfs_set_ksu_sid();
     susfs_set_zygote_sid();
 #endif // #ifdef CONFIG_KSU_SUSFS
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
+	if (ksu_refresh_sepolicy_len(db, get_policy_rwlock()))
+		pr_warn("failed to refresh sepolicy len, policy reads may fail\n");
+	mutex_unlock(&ksu_sepolicy_mutex);
+#endif
 }
 
 #define KSU_SEPOLICY_MAX_BATCH_SIZE (8U * 1024U * 1024U)
@@ -709,6 +729,10 @@ int handle_sepolicy(void __user *user_data, u64 data_len)
 		cmd_index++;
 	}
 
+	ret = ksu_update_sepolicy_len(db, &old_pol->policydb);
+	if (ret)
+		goto out_drop_new_policy;
+
 	pol->latest_granting = old_pol->latest_granting + 1;
 	// 2ca3db92 (tiann #3969): carry the original-type metadata to the new policy.
 	if (!ksu_advance_original_types(db, &old_pol->policydb, old_pol->latest_granting, pol->latest_granting))
@@ -813,6 +837,8 @@ int handle_sepolicy(void __user *user_data, u64 data_len)
 	if (!payload)
 		return -ENOMEM;
 
+	mutex_lock(&ksu_sepolicy_mutex);
+
 	if (copy_from_user(payload, user_data, (size_t)data_len)) {
 		ret = -EFAULT;
 		goto out_free;
@@ -847,6 +873,10 @@ do_stop_machine:
 	ret = stop_machine(handle_sepolicy_fn, (void *)&ctx, NULL);
 
 out_done:
+	if (success_cmd_count > 0 &&
+	    ksu_refresh_sepolicy_len(get_policydb(), get_policy_rwlock()))
+		pr_warn("failed to refresh sepolicy len, policy reads may fail\n");
+
 	if (ret)
 		goto out_free;
 
@@ -855,6 +885,7 @@ out_done:
 	ret = success_cmd_count;
 
 out_free:
+	mutex_unlock(&ksu_sepolicy_mutex);
 	kvfree(payload);
 
 	return ret;
